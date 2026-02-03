@@ -1,0 +1,501 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Kosugi+Maru&display=swap');
+
+  :root {
+    --bg-pink: #fff0f5;
+    --main-pink: #ffb6c1;
+    --dark-pink: #ff69b4;
+    --text-brown: #5d4037;
+    --accent-blue: #87ceeb;
+    --white: #ffffff;
+  }
+
+  body, html {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    height: 100%;
+    font-family: 'Kosugi Maru', sans-serif;
+    color: var(--text-brown);
+    background-color: #fce4ec;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+  }
+
+  .game-wrapper {
+    width: 95%;
+    max-width: 450px;
+    min-height: 500px;
+    max-height: 90vh;
+    background-color: var(--bg-pink);
+    border: 4px solid var(--main-pink);
+    border-radius: 20px;
+    position: relative;
+    overflow: hidden;
+    box-shadow: 0 10px 25px rgba(255, 182, 193, 0.4);
+    display: flex;
+    flex-direction: column;
+  }
+
+  .deco-heart {
+    position: absolute;
+    width: 10px; height: 10px;
+    background-color: var(--dark-pink);
+    transform: rotate(45deg);
+    z-index: 1;
+    opacity: 0.6;
+  }
+  .deco-heart::before, .deco-heart::after {
+    content: "";
+    position: absolute;
+    width: 10px; height: 10px;
+    background-color: var(--dark-pink);
+    border-radius: 50%;
+  }
+  .deco-heart::before { top: -5px; left: 0; }
+  .deco-heart::after { top: 0; left: -5px; }
+
+  .content-area {
+    flex: 1;
+    overflow-y: auto;
+    padding: 25px 20px;
+    box-sizing: border-box;
+    display: flex;
+    flex-direction: column;
+    z-index: 2;
+  }
+
+  .content-area::-webkit-scrollbar { width: 4px; }
+  .content-area::-webkit-scrollbar-thumb { background: var(--main-pink); border-radius: 10px; }
+
+  .start-screen { text-align: center; padding: 60px 10px 20px; }
+  .title {
+    font-size: 24px;
+    color: var(--dark-pink);
+    margin-bottom: 10px;
+    border-bottom: 2px dashed var(--dark-pink);
+    display: inline-block;
+    padding-bottom: 5px;
+  }
+  .subtitle { font-size: 14px; margin-bottom: 30px; }
+
+  .btn {
+    background: var(--main-pink);
+    color: var(--white);
+    border: none;
+    padding: 12px 30px;
+    border-radius: 25px;
+    font-size: 16px;
+    cursor: pointer;
+    box-shadow: 0 4px 0px #f48fb1;
+    transition: all 0.1s;
+    font-family: inherit;
+  }
+  .btn:active { transform: translateY(3px); box-shadow: 0 1px 0px #f48fb1; }
+
+  .question-screen { display: none; width: 100%; }
+  
+  .progress {
+    font-size: 13px;
+    font-weight: bold;
+    color: var(--dark-pink);
+    text-align: right;
+    margin-bottom: 15px;
+    padding-right: 5px;
+  }
+
+  .q-text {
+    font-size: 16px;
+    line-height: 1.5;
+    font-weight: bold;
+    margin-bottom: 20px;
+    background: var(--white);
+    padding: 15px;
+    border-radius: 12px;
+    border: 2px dashed var(--main-pink);
+  }
+
+  .options-grid { display: flex; flex-direction: column; gap: 12px; width: 100%; }
+  .option {
+    background: var(--white);
+    border: 1px solid var(--main-pink);
+    padding: 12px 15px;
+    border-radius: 10px;
+    cursor: pointer;
+    font-size: 14px;
+    transition: all 0.2s;
+  }
+  .option:hover { background: #fff5f8; border-color: var(--dark-pink); }
+
+  .result-screen {
+    display: none;
+    width: 100%;
+    text-align: center;
+    border: 2px solid var(--dark-pink);
+    padding: 20px 15px;
+    border-radius: 15px;
+    background: var(--white);
+    box-sizing: border-box;
+  }
+  .score-display { font-size: 36px; color: var(--dark-pink); margin: 15px 0; font-weight: bold; }
+  .char-comment {
+    font-size: 14px;
+    line-height: 1.6;
+    margin-top: 15px;
+    text-align: left;
+    border-top: 1px dotted var(--main-pink);
+    padding-top: 15px;
+  }
+
+  .modal-overlay {
+    position: absolute;
+    top: 0; left: 0; width: 100%; height: 100%;
+    background: rgba(255,240,245, 0.95);
+    display: none;
+    justify-content: center;
+    align-items: center;
+    z-index: 100;
+    padding: 20px;
+    box-sizing: border-box;
+  }
+  .modal-box {
+    background: var(--white);
+    width: 90%;
+    border: 3px solid var(--dark-pink);
+    border-radius: 20px;
+    padding: 20px;
+    text-align: center;
+  }
+  .char-avatar {
+    width: 55px; height: 55px;
+    background: #ffd700;
+    border-radius: 50%;
+    margin: 0 auto 15px;
+    border: 3px solid var(--white);
+    display: flex;
+    justify-content: center; align-items: center;
+    font-weight: bold; color: var(--white); font-size: 22px;
+  }
+  .reaction-text { font-size: 15px; margin-bottom: 20px; line-height: 1.6; }
+
+  .fade-in { animation: fadeIn 0.4s ease-out; }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+</style>
+</head>
+<body>
+
+<div class="game-wrapper">
+  <div class="deco-heart" style="top: 15px; left: 15px;"></div>
+  <div class="deco-heart" style="bottom: 15px; right: 15px;"></div>
+
+  <div class="content-area">
+    <div id="start-screen" class="start-screen fade-in">
+      <div class="title">✧ 乖宝宝の测试卷 ✧</div>
+      <div class="subtitle">To: 亲爱的<span class="user-placeholder">小姐</span> (*´∀`)~♥</div>
+      <p style="font-size:13px; color:#9e7e7e; margin-bottom:30px; line-height:1.6;">
+        砂金为你准备了20道灵魂拷问<br>
+        <strong>满分 10 分</strong>，看看你的默契度吧！
+      </p>
+      <button class="btn" onclick="startGame()">开始答题 ▶</button>
+    </div>
+
+    <div id="question-screen" class="question-screen fade-in">
+      <div class="progress" id="progress-text">Q.1 / 20</div>
+      <div class="q-text" id="question-text">题目加载中...</div>
+      <div class="options-grid" id="options-container"></div>
+    </div>
+
+    <div id="result-screen" class="result-screen fade-in">
+      <div style="font-weight:bold; color:#ff69b4; letter-spacing: 2px;">★ 测试结果 ★</div>
+      <div class="score-display" id="final-score">0 分</div>
+      <div class="char-comment">
+        <div style="display:flex; align-items:center; margin-bottom:10px;">
+          <div style="width:35px; height:35px; background:#ffd700; border-radius:50%; margin-right:10px; display:flex; justify-content:center; align-items:center; color:white; font-size:14px; border:2px solid #fff;">砂</div>
+          <span style="font-weight:bold; color:var(--dark-pink);">砂金的寄语:</span>
+        </div>
+        <div id="final-comment" style="font-size: 14px; color:#6d4c41;">...</div>
+      </div>
+      <button class="btn" style="margin-top:25px; width:100%;" onclick="location.reload()">重新测试</button>
+    </div>
+  </div>
+
+  <div class="modal-overlay" id="modal">
+    <div class="modal-box fade-in">
+      <div class="char-avatar">砂</div>
+      <div class="reaction-text" id="reaction-content">...</div>
+      <button class="btn" style="background:var(--accent-blue); box-shadow: 0 4px 0px #4fc3f7;" onclick="nextQuestion()">下一题</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  let userName = "小姐";
+  
+  window.onload = function() {
+    let input = prompt("请输入你的名字：", "小姐");
+    if (input != null && input.trim() !== "") {
+      userName = input;
+      document.querySelectorAll('.user-placeholder').forEach(el => el.innerText = userName);
+    }
+  };
+
+  const questions = [
+    {
+      q: "路上有陌生人找你要联系方式，你会...",
+      opts: [
+        { text: "直接把砂金的名片甩给他", score: 0.5, react: "真聪明~ 把麻烦丢给我，自己全身而退。" },
+        { text: "冷着脸装听不懂", score: 0.5, react: "噗...这招不错。那种拒人千里的冷漠样子，我想想都觉得可爱。" },
+        { text: "给他留个假的空号", score: 0, react: "哎呀，坏心眼。" },
+        { text: "乖乖给真的", score: 0, react: "哈？{N}，你是认真的吗？怎么这么傻，我会吃醋的。" }
+      ]
+    },
+    {
+      q: "砂金把砂金最喜欢的限定甜点弄坏了，你会...",
+      opts: [
+        { text: "把砂金赔给我当甜点吃掉", score: 0.5, react: "虽然听起来很痛...但如果是被{N}吃掉的话，也算是幸福的死去了。" },
+        { text: "冷战三分钟不理砂金", score: 0, react: "才三分钟？这惩罚也太轻了。{N}是舍不得我还是在等我拿更好的来哄你？" },
+        { text: "要求十倍赔偿", score: 0.5, react: "当然了，赔你十块蛋糕，加上我本人。" },
+        { text: "哭唧唧地把坏掉的吃完", score: 0, react: "别这样，看着你会让我心疼的。那种东西扔了就好。我错了。" }
+      ]
+    },
+    {
+      q: "在外面受了天大的委屈，你会...",
+      opts: [
+        { text: "第一时间打电话骂砂金出气", score: 0.5, react: "荣幸之至。当你的出气筒也是我的职责之一。" },
+        { text: "自己躲在被子里偷偷掉豆豆", score: 0, react: "{N}是想让我急死吗？独自流泪不是好习惯，我随时在你旁边。" },
+        { text: "当场发飙把对方怼得哑口无言", score: 0.5, react: "干得漂亮！这才是我的{N}。" },
+        { text: "忍气吞声，退一步海阔天空", score: 0, react: "啧，我不喜欢这个选项。忍耐只会让坏人得寸进尺，别怕，有我在身后呢。" }
+      ]
+    },
+    {
+      q: "砂金惹你生气了，怎么哄才行？",
+      opts: [
+        { text: "跪下唱《不眠之夜》", score: 0, react: "这要求...有点高难度啊。" },
+        { text: "直接打钱，越快越好", score: 0.5, react: "简单直接，我喜欢。转账提示音是世界上最动听的音乐，对吧？" },
+        { text: "带我去吃好吃的", score: 0.5, react: "没问题。哪怕是比尔波因特最难订的餐厅，只要{N}点头，我就能带你进去。" },
+        { text: "把砂金绑起来让{N}画乌龟", score: 0, react: "只要能让你消气，我的脸随你处置。不过不能用劣质马克笔哦会弄坏我的脸的。" }
+      ]
+    },
+    {
+      q: "如果你发现砂金在偷偷看其他美女...",
+      opts: [
+        { text: "把砂金的墨镜踩碎", score: 0.5, react: "哇哦，好凶。如果，只是如果。我只喜欢你。" },
+        { text: "也去看帅哥", score: 0, react: "这可不行。{N}看别人一眼，我可是会吃醋吃到流泪的。" },
+        { text: "假装不在意然后偷偷记仇", score: 0, react: "别憋着，朋友。记仇太累了，直接惩罚我比较快。比如你可以把我绑在床上..." },
+        { text: "把那个美女变成我的姐妹", score: 0.5, react: "...该说{N}心大呢，还是该说你更有手段呢？不过只是姐妹哦，不许变成女朋友！！" }
+      ]
+    },
+    {
+      q: "要是咱们俩流落荒岛，只剩一个面包...",
+      opts: [
+        { text: "一人一半，公平公正", score: 0.5, react: "很合理的分配。甜心真爱我" },
+        { text: "全给我吃，砂金看着", score: 0.5, react: "遵命，公主殿下。看着{N}吃也是一种享受。" },
+        { text: "我想吃肉，把砂金烤了", score: 0, react: "嘶...你也太狠心了。虽然我肉质可能不错，但留着我抓猎物不是更有性价比吗？" },
+        { text: "把面包扔了，我们一起饿死", score: 0, react: "别这么悲观嘛。只要有我在，绝不会让你饿死的。" }
+      ]
+    },
+    {
+      q: "砂金送{N}一个超丑但超贵的礼物，你会...",
+      opts: [
+        { text: "转手挂咸鱼卖了", score: 0.5, react: "哈哈！不愧是{N}，物尽其用。不过我的品味真的有那么差吗？" },
+        { text: "勉为其难收下并在家供着", score: 0, react: "真的那么丑吗？我可是挑了很久的...好吧，你的勉强我收到了。" },
+        { text: "当面嫌弃并扔回砂金脸上", score: 0.5, react: "下次我会带上你的审美指南去挑礼物的，原谅我吧。" },
+        { text: "感动地痛哭流涕", score: 0, react: "演得太假了，{N}。好好好我错了，你这演技应该可以去拿奥斯卡了。" }
+      ]
+    },
+    {
+      q: "如果有人说砂金坏话，你会...",
+      opts: [
+        { text: "加入他们一起吐槽", score: 0, react: "喂喂，胳膊肘往外拐啊？虽然我也知道自己不讨人喜欢，但你这么做我还是会伤心的。" },
+        { text: "默默记下名字回头告诉砂金", score: 0.5, react: "好样的。这种隐秘的同盟感让我很安心。" },
+        { text: "帮砂金辩解", score: 0.5, react: "谢谢{N}...虽然我不在这意别人的看法，但你的维护让我觉得这世界还没那么糟。" },
+        { text: "装作不认识砂金", score: 0, react: "喂喂喂直接拒绝承认关系吗...{N}你怎么这么坏" }
+      ]
+    },
+    {
+      q: "周末砂金想约你出去，但你想宅着...",
+      opts: [
+        { text: "直接拉黑装死", score: 0, react: "太无情了吧？拉黑是解决不了问题的，要是我直接上门堵你怎么办。" },
+        { text: "让砂金来我家当保姆", score: 0.5, react: "也不是不行。只要能见到{N}...不过打扫完家里，可以让我也打扫一下你吗？" },
+        { text: "让砂金给我点一堆外卖然后滚", score: 0.5, react: "行行行，只要你吃得开心。" },
+        { text: "勉强答应然后全程黑脸", score: 0, react: "别勉强自己。看{N}不开心，我也玩不尽兴。还是你在家休息吧。" }
+      ]
+    },
+    {
+      q: "砂金突然变小了（变成小孩），你会...",
+      opts: [
+        { text: "疯狂捏脸拍照留黑历史", score: 0.5, react: "轻点捏...这张脸我还要靠它吃饭呢。我的意思是我不能毁容！" },
+        { text: "扔给拉帝奥带", score: 0, react: "饶了我吧！把我交给那家伙？{N}是想让我再经历一次童年阴影吗？" },
+        { text: "给你买糖吃哄你睡觉", score: 0.5, react: "这种久违的温柔...真是让我沉溺。我会撒娇的哦" },
+        { text: "把砂金当球踢", score: 0, react: "喂！虽然我变小了，但我还是会反击的！虐待儿童可是重罪啊！" }
+      ]
+    },
+    {
+      q: "看到砂金赌博输了只剩一条裤衩...",
+      opts: [
+        { text: "拍照发到公司群里", score: 0, react: "{N}是魔鬼吗？拉帝奥看到肯定会嘲笑我一整年的！" },
+        { text: "把砂金裤衩也赢走", score: 0.5, react: "够狠！不过你输了怎么办？" },
+        { text: "扔给砂金一件你的粉色大衣", score: 0.5, react: "还是{N}最贴心。虽然这件大衣...好吧，总比裸着强。谢了，朋友。" },
+        { text: "装作不认识赶紧溜", score: 0, react: "别跑啊！这时候难道不该是{N}英雄救美（划掉）救帅哥的时候吗？" }
+      ]
+    },
+    {
+      q: "你想亲砂金，但你刚吃了大蒜...",
+      opts: [
+        { text: "张嘴哈气熏死砂金", score: 0.5, react: "咳咳...这味道确实够劲。" },
+        { text: "按住砂金的头强吻砂金", score: 0.5, react: "哇哦，这么主动？我喜欢这种意外的惊喜。来吧，互相伤害啊。" },
+        { text: "死命推开严厉拒绝", score: 0, react: "别这么抗拒我嘛" },
+        { text: "给砂金也塞一瓣大蒜", score: 0, react: "公平起见？行，既然要臭就一起臭。这就是所谓的'同甘共苦'吧。" }
+      ]
+    },
+    {
+      q: "如果砂金是个反派大魔王，你要...",
+      opts: [
+        { text: "成为砂金的共犯", score: 0.5, react: "欢迎加入。我们会是这宇宙中最合拍的搭档，一起把这世界搅得天翻地覆。" },
+        { text: "代表正义消灭砂金", score: 0, react: "如果死在{N}手里...倒也不算是个坏结局。" },
+        { text: "把砂金抓起来关进小黑屋", score: 0.5, react: "囚禁play？没想到{N}还有这种爱好。能试试吗。" },
+        { text: "劝砂金从良", score: 0, react: "太天真了，{N}。有些路一旦踏上就回不了头了。" }
+      ]
+    },
+    {
+      q: "砂金在梦里喊了别人的名字...",
+      opts: [
+        { text: "一巴掌把砂金扇醒", score: 0.5, react: "痛痛痛...这叫叫醒服务也太暴力了。不过看到是{N}，我就放心了。" },
+        { text: "仔细听听是不是'还钱'", score: 0.5, react: "哈哈，很有可能。毕竟梦里都在被债务追赶可是我的常态。{N}也太了解我了。" },
+        { text: "录音下来第二天质问", score: 0, react: "好可怕的手段。不过我身正不怕影子斜，除了你，我还能梦到谁呢？" },
+        { text: "生气地离家出走", score: 0, react: "别走！那只是梦啊。现实中我可是完完全全属于{N}的。回来吧，好吗？" }
+      ]
+    },
+    {
+      q: "你想养宠物，砂金想养孔雀，结果...",
+      opts: [
+        { text: "养一只像孔雀的砂金", score: 0.5, react: "那我可是很难养的哦？要最贵的宝石，最好的酒，还要你全部的爱。" },
+        { text: "各养各的，互不干涉", score: 0, react: "也行。不过小心我的孔雀欺负你的宠物哦。毕竟物似主人型嘛。" },
+        { text: "把砂金打扮成孔雀", score: 0, react: "又要cosplay？cos完可以和你play吗？" },
+        { text: "听砂金的，养孔雀", score: 0.5, react: "真的？{N}太好了！" }
+      ]
+    },
+    {
+      q: "如果世界末日还有一分钟...",
+      opts: [
+        { text: "抢光砂金的所有钱", score: 0, react: "都要末日了，钱还有什么用？笨蛋。不如抢走我这个人更划算。" },
+        { text: "和砂金接吻到最后一秒", score: 0.5, react: "这是我能想到的最浪漫的死法。在毁灭中拥吻，让这瞬间成为永恒。" },
+        { text: "给砂金一拳报仇", score: 0, react: "一定要带着恨意结束吗？不对，{N}恨我！！？？？" },
+        { text: "把砂金推出去挡陨石", score: 0.5, react: "...我挡得住？" }
+      ]
+    },
+    {
+      q: "砂金生病了，躺在床上哼哼唧唧...",
+      opts: [
+        { text: "给砂金灌最苦的中药", score: 0.5, react: "{N}是想苦死我吗？..." },
+        { text: "嘲笑砂金这么弱", score: 0, react: "别笑啦，我现在可是脆弱得很。能不能给点同情分！" },
+        { text: "在砂金旁边吃炸鸡馋砂金", score: 0.5, react: "太坏了！这简直是酷刑。等我好了，我要吃十桶炸鸡报复回来！" },
+        { text: "温柔地给砂金讲故事", score: 0, react: "虽然我很想享受这份温柔，但我怕我会感动得睡不着。还是陪我躺会儿吧。" }
+      ]
+    },
+    {
+      q: "砂金说了一个超级冷的笑话...",
+      opts: [
+        { text: "面无表情地看着砂金", score: 0.5, react: "这种尴尬的沉默...好吧，我输了。" },
+        { text: "假装好笑地敷衍两声", score: 0, react: "谢谢捧场，虽然真的很敷衍。下次我会努力准备个更好笑的。" },
+        { text: "把砂金扔进冰箱冷静一下", score: 0.5, react: "物理降温？不至于吧！我已经够冷了，需要你的抱抱来回温。" },
+        { text: "用更冷的笑话回击", score: 0, react: "没想到{N}也是个冷笑话高手。" }
+      ]
+    },
+    {
+      q: "如果有一天砂金突然消失了...",
+      opts: [
+        { text: "立刻开香槟庆祝", score: 0, react: "这么开心？那看来我得努力活久一点，不能让你太早得逞。" },
+        { text: "满世界贴寻人启事（通缉令）", score: 0.5, react: "通缉令？赏金多少？如果太低我可是会生气的. 不过...谢谢你找我。" },
+        { text: "相信砂金会回来，原地等待", score: 0.5, react: "我会的。无论我在宇宙的哪个角落，只要知道你在等我，我就一定会爬回来。" },
+        { text: "转头找新欢", score: 0, react: "太绝情了...但我不会让你有机会的。我会变成鬼魂缠着你的！" }
+      ]
+    },
+    {
+      q: "最后一题：{N}现在最想对砂金说什么？",
+      opts: [
+        { text: "砂金是大笨蛋！", score: 0, react: "是是是，我是大笨蛋。你是聪明的小可爱。笨蛋喜欢小可爱，天经地义。" },
+        { text: "快把钱交出来！", score: 0.5, react: "所有的密码都设成你的生日了。你自己拿去吧，连同我那份心意一起。" },
+        { text: "其实...砂金不讨厌你", score: 0.5, react: "这就够了。对于我这种人来说，这已经是最高的赞美了。我也...很在意你。" },
+        { text: "今晚吃什么？", score: 0.5, react: "果然还是这个问题最实际。走吧，带你去吃好吃的，庆祝我们完成了这份问卷！" }
+      ]
+    }
+  ];
+
+  let currentQIndex = 0;
+  let totalScore = 0;
+
+  function formatText(text) {
+    return text.replace(/{N}/g, userName);
+  }
+
+  function startGame() {
+    document.getElementById('start-screen').style.display = 'none';
+    document.getElementById('question-screen').style.display = 'block';
+    loadQuestion();
+  }
+
+  function loadQuestion() {
+    if (currentQIndex >= questions.length) {
+      showResult();
+      return;
+    }
+    const qData = questions[currentQIndex];
+    document.getElementById('progress-text').innerText = `Q.${currentQIndex + 1} / 20`;
+    document.getElementById('question-text').innerText = formatText(qData.q);
+    const optsContainer = document.getElementById('options-container');
+    optsContainer.innerHTML = '';
+    qData.opts.forEach(opt => {
+      const btn = document.createElement('div');
+      btn.className = 'option';
+      btn.innerText = formatText(opt.text);
+      btn.onclick = () => selectOption(opt);
+      optsContainer.appendChild(btn);
+    });
+    document.querySelector('.content-area').scrollTop = 0;
+  }
+
+  function selectOption(opt) {
+    totalScore += opt.score;
+    const modal = document.getElementById('modal');
+    const reactionText = document.getElementById('reaction-content');
+    reactionText.innerText = `💬 砂金: “${formatText(opt.react)}”`;
+    modal.style.display = 'flex';
+  }
+
+  function nextQuestion() {
+    document.getElementById('modal').style.display = 'none';
+    currentQIndex++;
+    loadQuestion();
+  }
+
+  function showResult() {
+    document.getElementById('question-screen').style.display = 'none';
+    document.getElementById('result-screen').style.display = 'block';
+    const scoreElem = document.getElementById('final-score');
+    const commentElem = document.getElementById('final-comment');
+    scoreElem.innerText = `${totalScore.toFixed(1)} 分`;
+    let comment = "";
+    if (totalScore === 0) {
+      comment = `0分...天哪，${userName}，你是故意的吧？看来我和${userName}之间的默契还需要从负数开始培养。不过没关系，这反而让我觉得更有挑战性了。准备好接受我的'特别'照顾了吗？♥`;
+    } else if (totalScore <= 5) {
+      comment = `哎呀，不及格呢。虽然有些回答很可爱，但看来${userName}对我还是不够'顺从'啊。不过这种若即若离的态度...不得不说，正合我意。让我们继续这场猫鼠游戏吧。`;
+    } else if (totalScore <= 6.5) {
+      comment = `刚刚好及格！勉勉强强算是我的'乖宝宝'吧。虽然有些地方还很叛逆，但至少在关键问题上，我和${userName}还是挺合拍的。奖励你一颗糖，下次继续努力~`;
+    } else if (totalScore <= 9.5) {
+      comment = `优秀！真不愧是我看中的人。你的回答既聪明又可爱，完全拿捏了我的心思。现在的${userName}，对我来说已经不仅仅是朋友那么简单了...要不要考虑更进一步？`;
+    } else {
+      comment = `满分！！完美的${userName}！你简直就是为了克制我而生的。每一个选择都精准地击中了我的心。我输了，输得心服口服。今晚，我也完全听你的指挥，好吗？♥`;
+    }
+    commentElem.innerText = comment;
+  }
+</script>
+</body>
+</html>
